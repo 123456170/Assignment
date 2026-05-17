@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz App</title>
+  <style>
+    /* Basic page setup */
+    :root {
+      --bg-1: #0f172a;
+      --bg-2: #111827;
+      --card: rgba(17, 24, 39, 0.9);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --primary: #38bdf8;
+      --primary-dark: #0284c7;
+      --correct: #22c55e;
+      --correct-soft: rgba(34, 197, 94, 0.16);
+      --wrong: #ef4444;
+      --wrong-soft: rgba(239, 68, 68, 0.16);
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      --radius: 24px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(56, 189, 248, 0.28), transparent 30%),
+        radial-gradient(circle at bottom right, rgba(34, 197, 94, 0.18), transparent 26%),
+        linear-gradient(160deg, var(--bg-1), var(--bg-2));
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .app {
+      width: min(100%, 760px);
+    }
+
+    .quiz-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(18px);
+    }
+
+    .quiz-header {
+      padding: 28px 28px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .eyebrow {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--primary);
+      font-weight: 700;
+      margin: 0 0 10px;
+    }
+
+    h1, h2, h3, p {
+      margin-top: 0;
+    }
+
+    h1 {
+      margin-bottom: 8px;
+      font-size: clamp(1.7rem, 4vw, 2.5rem);
+      line-height: 1.1;
+    }
+
+    .subtitle {
+      margin-bottom: 0;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .progress-wrap {
+      padding: 18px 28px 0;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.95rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--primary), #34d399);
+      transition: width 0.35s ease;
+    }
+
+    .quiz-body {
+      padding: 28px;
+    }
+
+    .question-panel {
+      animation: fadeInUp 0.35s ease;
+    }
+
+    .question-text {
+      font-size: clamp(1.2rem, 2.8vw, 1.5rem);
+      line-height: 1.4;
+      margin-bottom: 20px;
+      font-weight: 700;
+    }
+
+    .options {
+      display: grid;
+      gap: 14px;
+    }
+
+    .option-btn {
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      border-radius: 18px;
+      padding: 16px 18px;
+      font-size: 1rem;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      border-color: rgba(56, 189, 248, 0.6);
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.18);
+    }
+
+    .option-btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.95;
+    }
+
+    .option-btn.correct {
+      background: var(--correct-soft);
+      border-color: rgba(34, 197, 94, 0.75);
+      color: #dcfce7;
+    }
+
+    .option-btn.wrong {
+      background: var(--wrong-soft);
+      border-color: rgba(239, 68, 68, 0.8);
+      color: #fee2e2;
+    }
+
+    .option-btn.neutral.dimmed {
+      opacity: 0.6;
+    }
+
+    .feedback {
+      margin-top: 18px;
+      min-height: 64px;
+      padding: 16px 18px;
+      border-radius: 16px;
+      border: 1px solid transparent;
+      line-height: 1.5;
+      transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+    }
+
+    .feedback.hidden {
+      display: none;
+    }
+
+    .feedback.correct {
+      background: var(--correct-soft);
+      border-color: rgba(34, 197, 94, 0.6);
+      color: #bbf7d0;
+    }
+
+    .feedback.wrong {
+      background: var(--wrong-soft);
+      border-color: rgba(239, 68, 68, 0.6);
+      color: #fecaca;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      margin-top: 22px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 999px;
+      padding: 14px 22px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.18s ease, opacity 0.18s ease, background 0.18s ease;
+    }
+
+    .btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(90deg, var(--primary), var(--primary-dark));
+      color: white;
+      box-shadow: 0 12px 24px rgba(2, 132, 199, 0.28);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .result-screen {
+      text-align: center;
+      padding: 54px 28px 48px;
+      animation: fadeInUp 0.35s ease;
+    }
+
+    .result-score {
+      font-size: clamp(3rem, 10vw, 5rem);
+      font-weight: 800;
+      line-height: 1;
+      margin: 8px 0 14px;
+      color: #f8fafc;
+    }
+
+    .result-text {
+      color: var(--muted);
+      line-height: 1.7;
+      max-width: 48ch;
+      margin: 0 auto 28px;
+    }
+
+    .summary-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+      margin-bottom: 16px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 14px;
+      }
+
+      .quiz-header,
+      .progress-wrap,
+      .quiz-body {
+        padding-left: 18px;
+        padding-right: 18px;
+      }
+
+      .actions {
+        flex-direction: column;
+      }
+
+      .btn {
+        width: 100%;
+      }
+
+      .progress-meta {
+        font-size: 0.9rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="quiz-card" aria-labelledby="quiz-title">
+      <!-- Header area that introduces the quiz -->
+      <header class="quiz-header">
+        <p class="eyebrow">Pre-course AI Assignment</p>
+        <h1 id="quiz-title">Quiz App</h1>
+        <p class="subtitle">Answer 10 multiple-choice questions, get instant feedback, and see your final score at the end.</p>
+      </header>
+
+      <!-- This section shows progress while the quiz is running -->
+      <div id="quizProgress" class="progress-wrap">
+        <div class="progress-meta">
+          <span id="questionCounter">Question 1 of 10</span>
+          <span id="scoreCounter">Score: 0</span>
+        </div>
+        <div class="progress-bar" aria-hidden="true">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <!-- Quiz play area -->
+      <div id="quizBody" class="quiz-body">
+        <div id="questionPanel" class="question-panel">
+          <div id="questionText" class="question-text"></div>
+          <div id="optionsContainer" class="options" role="group" aria-label="Answer options"></div>
+          <div id="feedback" class="feedback hidden" aria-live="polite"></div>
+          <div class="actions">
+            <button id="nextBtn" class="btn btn-primary" type="button" disabled>Next</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Final result screen shown after the last question -->
+      <div id="resultScreen" class="result-screen hidden">
+        <div class="summary-chip">Quiz completed</div>
+        <h2>Final Score</h2>
+        <div id="finalScore" class="result-score">0/10</div>
+        <p id="finalMessage" class="result-text"></p>
+        <button id="restartBtn" class="btn btn-secondary" type="button">Restart Quiz</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // All quiz content is stored in one array of objects so it is easy to edit or expand.
+    const questions = [
+      {
+        question: "What does HTML stand for?",
+        options: [
+          "HyperText Markup Language",
+          "HighText Machine Language",
+          "Hyper Transfer Markup Language",
+          "Home Tool Markup Language"
+        ],
+        answer: 0,
+        explanation: "HTML stands for HyperText Markup Language."
+      },
+      {
+        question: "Which programming language is commonly used to make web pages interactive?",
+        options: ["Python", "JavaScript", "C++", "SQL"],
+        answer: 1,
+        explanation: "JavaScript adds interactivity to web pages."
+      },
+      {
+        question: "Which data structure follows First In, First Out (FIFO)?",
+        options: ["Stack", "Queue", "Tree", "Array"],
+        answer: 1,
+        explanation: "A queue removes items in the same order they were added."
+      },
+      {
+        question: "What is the output of 3 + 2 * 2 in most programming languages?",
+        options: ["10", "7", "8", "12"],
+        answer: 1,
+        explanation: "Multiplication happens before addition, so the result is 7."
+      },
+      {
+        question: "Which keyword is used to create a constant in JavaScript?",
+        options: ["var", "let", "const", "static"],
+        answer: 2,
+        explanation: "Use const for values that should not be reassigned."
+      },
+      {
+        question: "Which of these is a valid CSS property?",
+        options: ["font-color", "text-style", "background-color", "color-text"],
+        answer: 2,
+        explanation: "background-color is a valid CSS property."
+      },
+      {
+        question: "What does API stand for?",
+        options: [
+          "Application Programming Interface",
+          "Advanced Program Input",
+          "Automated Process Integration",
+          "Application Process Internet"
+        ],
+        answer: 0,
+        explanation: "API stands for Application Programming Interface."
+      },
+      {
+        question: "Which HTML element is used to create a link?",
+        options: ["<link>", "<a>", "<href>", "<p>"],
+        answer: 1,
+        explanation: "The anchor tag <a> creates hyperlinks."
+      },
+      {
+        question: "What does CSS mainly control?",
+        options: ["Database queries", "Page styling", "Server routing", "File compression"],
+        answer: 1,
+        explanation: "CSS is used to style the appearance of web pages."
+      },
+      {
+        question: "Which loop is guaranteed to run at least once?",
+        options: ["for", "while", "do...while", "foreach"],
+        answer: 2,
+        explanation: "A do...while loop runs the body before checking the condition."
+      }
+    ];
+
+    // These variables keep track of the current state of the quiz.
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let selectedAnswer = null;
+    let answered = false;
+
+    // Grab the elements we will update as the user plays the quiz.
+    const questionCounter = document.getElementById("questionCounter");
+    const scoreCounter = document.getElementById("scoreCounter");
+    const progressFill = document.getElementById("progressFill");
+    const questionText = document.getElementById("questionText");
+    const optionsContainer = document.getElementById("optionsContainer");
+    const feedback = document.getElementById("feedback");
+    const nextBtn = document.getElementById("nextBtn");
+    const quizProgress = document.getElementById("quizProgress");
+    const quizBody = document.getElementById("quizBody");
+    const resultScreen = document.getElementById("resultScreen");
+    const finalScore = document.getElementById("finalScore");
+    const finalMessage = document.getElementById("finalMessage");
+    const restartBtn = document.getElementById("restartBtn");
+    const questionPanel = document.getElementById("questionPanel");
+
+    // Render the current question and its four answer buttons.
+    function renderQuestion() {
+      const currentQuestion = questions[currentQuestionIndex];
+
+      // Reset the state for the new question.
+      selectedAnswer = null;
+      answered = false;
+      nextBtn.disabled = true;
+      feedback.className = "feedback hidden";
+      feedback.textContent = "";
+      optionsContainer.innerHTML = "";
+      questionPanel.style.animation = "none";
+      void questionPanel.offsetWidth; // This forces a repaint so the animation can play again.
+      questionPanel.style.animation = "fadeInUp 0.35s ease";
+
+      // Update the progress indicators.
+      questionCounter.textContent = `Question ${currentQuestionIndex + 1} of ${questions.length}`;
+      scoreCounter.textContent = `Score: ${score}`;
+      progressFill.style.width = `${(currentQuestionIndex / questions.length) * 100}%`;
+
+      // Show the question text.
+      questionText.textContent = currentQuestion.question;
+
+      // Create one button for each answer option.
+      currentQuestion.options.forEach((optionText, optionIndex) => {
+        const optionButton = document.createElement("button");
+        optionButton.type = "button";
+        optionButton.className = "option-btn neutral";
+        optionButton.textContent = optionText;
+        optionButton.addEventListener("click", () => handleAnswer(optionIndex));
+        optionsContainer.appendChild(optionButton);
+      });
+    }
+
+    // Handle what happens when the user clicks an answer.
+    function handleAnswer(selectedIndex) {
+      if (answered) {
+        return;
+      }
+
+      answered = true;
+      selectedAnswer = selectedIndex;
+      const currentQuestion = questions[currentQuestionIndex];
+      const optionButtons = optionsContainer.querySelectorAll(".option-btn");
+      const isCorrect = selectedIndex === currentQuestion.answer;
+
+      // Lock all answer buttons after the first click.
+      optionButtons.forEach((button, index) => {
+        button.disabled = true;
+        if (index === currentQuestion.answer) {
+          button.classList.add("correct");
+        } else if (index === selectedIndex && !isCorrect) {
+          button.classList.add("wrong");
+        } else {
+          button.classList.add("dimmed");
+        }
+      });
+
+      // Update the score and feedback message.
+      if (isCorrect) {
+        score += 1;
+        feedback.className = "feedback correct";
+        feedback.textContent = `Correct! ${currentQuestion.explanation}`;
+      } else {
+        feedback.className = "feedback wrong";
+        feedback.textContent = `Incorrect. ${currentQuestion.explanation}`;
+      }
+
+      feedback.classList.remove("hidden");
+      scoreCounter.textContent = `Score: ${score}`;
+      nextBtn.disabled = false;
+      nextBtn.textContent = currentQuestionIndex === questions.length - 1 ? "See Results" : "Next";
+    }
+
+    // Move to the next question or show the final score screen.
+    function goToNextStep() {
+      if (!answered) {
+        return;
+      }
+
+      if (currentQuestionIndex < questions.length - 1) {
+        currentQuestionIndex += 1;
+        renderQuestion();
+      } else {
+        showResults();
+      }
+    }
+
+    // Display the final score and a short message.
+    function showResults() {
+      quizProgress.classList.add("hidden");
+      quizBody.classList.add("hidden");
+      resultScreen.classList.remove("hidden");
+      finalScore.textContent = `${score}/${questions.length}`;
+
+      let message = "Keep practicing. You are building a strong foundation.";
+      if (score === questions.length) {
+        message = "Perfect score. Excellent work.";
+      } else if (score >= 8) {
+        message = "Great job. You are very close to mastery.";
+      } else if (score >= 5) {
+        message = "Good effort. A little more review will help a lot.";
+      }
+
+      finalMessage.textContent = message;
+    }
+
+    // Restart the quiz from the beginning.
+    function restartQuiz() {
+      currentQuestionIndex = 0;
+      score = 0;
+      selectedAnswer = null;
+      answered = false;
+
+      resultScreen.classList.add("hidden");
+      quizProgress.classList.remove("hidden");
+      quizBody.classList.remove("hidden");
+      nextBtn.textContent = "Next";
+      renderQuestion();
+    }
+
+    // Hook up the main buttons to their actions.
+    nextBtn.addEventListener("click", goToNextStep);
+    restartBtn.addEventListener("click", restartQuiz);
+
+    // Start the quiz when the page loads.
+    renderQuestion();
+  </script>
+</body>
+</html>

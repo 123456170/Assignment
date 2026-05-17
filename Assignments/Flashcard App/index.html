@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Flashcard Study App</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Lora:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper: #f7f3e8;
+      --paper-warm: #f3eee0;
+      --ink: #2a2a2a;
+      --muted: #6b6b6b;
+      --card-front: #fff2b3;
+      --card-back: #cfe7ff;
+      --accent: #1a5b7a;
+      --accent-soft: #c9e2ef;
+      --danger: #b23a3a;
+      --success: #1f7a4d;
+      --shadow: rgba(0, 0, 0, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Inter", sans-serif;
+      color: var(--ink);
+      background-color: var(--paper);
+      background-image:
+        radial-gradient(circle at 1px 1px, rgba(0, 0, 0, 0.04) 1px, transparent 0),
+        radial-gradient(circle at 3px 3px, rgba(0, 0, 0, 0.03) 1px, transparent 0),
+        linear-gradient(0deg, var(--paper) 0%, var(--paper-warm) 100%);
+      background-size: 6px 6px, 8px 8px, 100% 100%;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 32px 16px 48px;
+    }
+
+    .app {
+      width: min(980px, 100%);
+      display: grid;
+      gap: 24px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.8rem, 2.8vw, 2.6rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtle {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .progress-panel {
+      display: grid;
+      gap: 12px;
+      padding: 16px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.6);
+      box-shadow: 0 12px 30px var(--shadow);
+    }
+
+    .progress-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-weight: 600;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #e6e1d6;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .progress-bar span {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent) 0%, #4a88a8 100%);
+      transition: width 0.35s ease;
+    }
+
+    .card-area {
+      display: grid;
+      gap: 16px;
+      align-items: center;
+      justify-items: center;
+    }
+
+    .card-meta {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.95rem;
+      color: var(--muted);
+    }
+
+    .card-shell {
+      width: min(620px, 100%);
+      height: 340px;
+      perspective: 1200px;
+    }
+
+    .card {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.65s ease;
+      cursor: pointer;
+    }
+
+    .card.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 22px;
+      backface-visibility: hidden;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 12px;
+      box-shadow: 0 18px 38px var(--shadow);
+    }
+
+    .card-face h2 {
+      margin: 0;
+      font-family: "Lora", serif;
+      font-weight: 600;
+      font-size: clamp(1.4rem, 2.3vw, 2rem);
+      line-height: 1.4;
+    }
+
+    .card-face p {
+      margin: 0;
+      font-family: "Lora", serif;
+      font-size: clamp(1.05rem, 1.7vw, 1.3rem);
+      line-height: 1.6;
+    }
+
+    .card-face.front {
+      background: var(--card-front);
+    }
+
+    .card-face.back {
+      background: var(--card-back);
+      transform: rotateY(180deg);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    button, select, input, textarea {
+      font-family: "Inter", sans-serif;
+    }
+
+    button {
+      border: none;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: white;
+      box-shadow: 0 10px 20px var(--shadow);
+      cursor: pointer;
+      font-weight: 600;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 24px var(--shadow);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: white;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: white;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid #d6d1c4;
+      box-shadow: none;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: rgba(255, 255, 255, 0.55);
+      border-radius: 16px;
+    }
+
+    .toolbar .left,
+    .toolbar .right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .pill {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .form-panel {
+      display: grid;
+      gap: 12px;
+      padding: 16px;
+      background: rgba(255, 255, 255, 0.6);
+      border-radius: 16px;
+      box-shadow: 0 12px 30px var(--shadow);
+    }
+
+    .form-panel h3 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    }
+
+    .form-grid label {
+      display: grid;
+      gap: 6px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .form-grid input,
+    .form-grid textarea {
+      border: 1px solid #d6d1c4;
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.85);
+      font-size: 0.95rem;
+    }
+
+    textarea {
+      min-height: 90px;
+      resize: vertical;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      font-size: 1rem;
+      padding: 48px 16px;
+    }
+
+    @media (max-width: 720px) {
+      .card-shell {
+        height: 300px;
+      }
+
+      .toolbar {
+        gap: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>Flashcard Study</h1>
+        <div class="subtle">Flip the card, mark your progress, and stay focused.</div>
+      </div>
+      <div class="pill" id="modeLabel">Mode: All Cards</div>
+    </header>
+
+    <section class="progress-panel">
+      <div class="progress-row">
+        <div id="progressText">0/0 cards mastered</div>
+        <div class="subtle" id="progressPercent">0%</div>
+      </div>
+      <div class="progress-bar"><span id="progressFill" style="width: 0%"></span></div>
+    </section>
+
+    <section class="toolbar">
+      <div class="left">
+        <button id="prevBtn">Previous</button>
+        <button id="nextBtn">Next</button>
+        <button id="shuffleBtn" class="btn-outline">Shuffle</button>
+        <button id="resetBtn" class="btn-outline">Reset Progress</button>
+      </div>
+      <div class="right">
+        <label class="subtle" for="modeSelect">Study mode</label>
+        <select id="modeSelect">
+          <option value="all">All Cards</option>
+          <option value="learning">Still Learning Only</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="card-area" aria-live="polite">
+      <div class="card-meta">
+        <span id="cardCounter">Card 1 of 10</span>
+        <span id="cardStatus" class="subtle">Not answered yet</span>
+      </div>
+      <div class="card-shell">
+        <div class="card" id="card" role="button" aria-pressed="false" tabindex="0">
+          <div class="card-face front">
+            <h2 id="cardFront">Loading...</h2>
+            <p class="subtle">Click to reveal the answer.</p>
+          </div>
+          <div class="card-face back">
+            <h2 id="cardBack">Loading...</h2>
+            <p class="subtle">Mark your recall below.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="knowBtn" class="btn-success">Know It</button>
+        <button id="learningBtn" class="btn-danger">Still Learning</button>
+      </div>
+      <div class="subtle">Keyboard: Left/Right arrows to navigate, Space to flip.</div>
+    </section>
+
+    <section class="form-panel">
+      <h3>Add a new card</h3>
+      <form id="addForm" class="form-grid">
+        <label>
+          Front (term)
+          <input type="text" id="frontInput" required placeholder="e.g., Closure" />
+        </label>
+        <label>
+          Back (definition)
+          <textarea id="backInput" required placeholder="Explain the concept in your own words."></textarea>
+        </label>
+        <button type="submit">Add Card</button>
+      </form>
+    </section>
+
+    <div id="emptyState" class="empty-state" hidden>
+      No cards to study in this mode. Switch back to all cards or add new cards.
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_CARDS = [
+      {
+        front: "Closure",
+        back: "A function that remembers variables from its outer scope even after the outer function has returned.",
+        status: "learning"
+      },
+      {
+        front: "Hoisting",
+        back: "JavaScript moves declarations to the top of their scope before execution, affecting when variables/functions are available.",
+        status: "learning"
+      },
+      {
+        front: "Promise",
+        back: "An object representing the eventual completion (or failure) of an async operation and its resulting value.",
+        status: "learning"
+      },
+      {
+        front: "Event Loop",
+        back: "The mechanism that coordinates the call stack, task queue, and microtasks to run async code.",
+        status: "learning"
+      },
+      {
+        front: "Prototype",
+        back: "An object from which other objects inherit properties via the prototype chain.",
+        status: "learning"
+      },
+      {
+        front: "Strict Mode",
+        back: "Opt-in mode that enforces stricter parsing and error handling, preventing some silent failures.",
+        status: "learning"
+      },
+      {
+        front: "Destructuring",
+        back: "Syntax for unpacking values from arrays or properties from objects into variables.",
+        status: "learning"
+      },
+      {
+        front: "Arrow Function",
+        back: "A shorter function syntax that also lexically binds `this`.",
+        status: "learning"
+      },
+      {
+        front: "Async/Await",
+        back: "Syntax sugar built on Promises that makes async code read like synchronous code.",
+        status: "learning"
+      },
+      {
+        front: "Module",
+        back: "A file-scoped unit of code with its own scope and explicit exports/imports.",
+        status: "learning"
+      }
+    ];
+
+    const STORAGE_KEY = "flashcardStudyData";
+
+    const state = {
+      cards: [],
+      deck: [],
+      currentIndex: 0,
+      flipped: false,
+      mode: "all"
+    };
+
+    const elements = {
+      card: document.getElementById("card"),
+      cardFront: document.getElementById("cardFront"),
+      cardBack: document.getElementById("cardBack"),
+      cardCounter: document.getElementById("cardCounter"),
+      cardStatus: document.getElementById("cardStatus"),
+      progressText: document.getElementById("progressText"),
+      progressPercent: document.getElementById("progressPercent"),
+      progressFill: document.getElementById("progressFill"),
+      prevBtn: document.getElementById("prevBtn"),
+      nextBtn: document.getElementById("nextBtn"),
+      shuffleBtn: document.getElementById("shuffleBtn"),
+      resetBtn: document.getElementById("resetBtn"),
+      knowBtn: document.getElementById("knowBtn"),
+      learningBtn: document.getElementById("learningBtn"),
+      modeSelect: document.getElementById("modeSelect"),
+      modeLabel: document.getElementById("modeLabel"),
+      addForm: document.getElementById("addForm"),
+      frontInput: document.getElementById("frontInput"),
+      backInput: document.getElementById("backInput"),
+      emptyState: document.getElementById("emptyState")
+    };
+
+    function loadState() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (!saved) {
+        state.cards = DEFAULT_CARDS.map(card => ({ ...card }));
+        return;
+      }
+
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed.cards) && parsed.cards.length > 0) {
+          state.cards = parsed.cards.map(card => ({
+            front: String(card.front || ""),
+            back: String(card.back || ""),
+            status: card.status === "known" ? "known" : "learning"
+          }));
+        } else {
+          state.cards = DEFAULT_CARDS.map(card => ({ ...card }));
+        }
+      } catch {
+        state.cards = DEFAULT_CARDS.map(card => ({ ...card }));
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ cards: state.cards }));
+    }
+
+    function buildDeck() {
+      const filtered = state.mode === "learning"
+        ? state.cards.filter(card => card.status === "learning")
+        : state.cards;
+      state.deck = filtered;
+      state.currentIndex = 0;
+      state.flipped = false;
+      updateModeLabel();
+    }
+
+    function updateModeLabel() {
+      elements.modeLabel.textContent = state.mode === "learning"
+        ? "Mode: Still Learning"
+        : "Mode: All Cards";
+    }
+
+    function setCardFlipped(flipped) {
+      state.flipped = flipped;
+      elements.card.classList.toggle("is-flipped", flipped);
+      elements.card.setAttribute("aria-pressed", flipped ? "true" : "false");
+    }
+
+    function currentCard() {
+      return state.deck[state.currentIndex];
+    }
+
+    function updateCardUI() {
+      const card = currentCard();
+      const total = state.deck.length;
+
+      if (!card) {
+        elements.cardFront.textContent = "No cards to study";
+        elements.cardBack.textContent = "Add a new card or switch study mode.";
+        elements.cardCounter.textContent = "";
+        elements.cardStatus.textContent = "";
+        elements.prevBtn.disabled = true;
+        elements.nextBtn.disabled = true;
+        elements.knowBtn.disabled = true;
+        elements.learningBtn.disabled = true;
+        elements.emptyState.hidden = false;
+        return;
+      }
+
+      elements.emptyState.hidden = true;
+      elements.cardFront.textContent = card.front;
+      elements.cardBack.textContent = card.back;
+      elements.cardCounter.textContent = `Card ${state.currentIndex + 1} of ${total}`;
+
+      const statusText = card.status === "known" ? "Mastered" : "Still learning";
+      elements.cardStatus.textContent = `Status: ${statusText}`;
+
+      elements.prevBtn.disabled = total <= 1;
+      elements.nextBtn.disabled = total <= 1;
+      elements.knowBtn.disabled = false;
+      elements.learningBtn.disabled = false;
+    }
+
+    function updateProgressUI() {
+      const total = state.cards.length;
+      const mastered = state.cards.filter(card => card.status === "known").length;
+      const percent = total === 0 ? 0 : Math.round((mastered / total) * 100);
+
+      elements.progressText.textContent = `${mastered}/${total} cards mastered`;
+      elements.progressPercent.textContent = `${percent}%`;
+      elements.progressFill.style.width = `${percent}%`;
+    }
+
+    function goNext() {
+      if (state.deck.length === 0) return;
+      state.currentIndex = (state.currentIndex + 1) % state.deck.length;
+      setCardFlipped(false);
+      updateCardUI();
+    }
+
+    function goPrev() {
+      if (state.deck.length === 0) return;
+      state.currentIndex = (state.currentIndex - 1 + state.deck.length) % state.deck.length;
+      setCardFlipped(false);
+      updateCardUI();
+    }
+
+    function shuffleDeck() {
+      for (let i = state.deck.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [state.deck[i], state.deck[j]] = [state.deck[j], state.deck[i]];
+      }
+      state.currentIndex = 0;
+      setCardFlipped(false);
+      updateCardUI();
+    }
+
+    function markCard(status) {
+      const card = currentCard();
+      if (!card) return;
+
+      const original = state.cards.find(c => c.front === card.front && c.back === card.back);
+      if (original) {
+        original.status = status;
+      }
+
+      card.status = status;
+      updateProgressUI();
+      updateCardUI();
+      saveState();
+    }
+
+    function resetProgress() {
+      state.cards.forEach(card => {
+        card.status = "learning";
+      });
+      buildDeck();
+      updateProgressUI();
+      updateCardUI();
+      saveState();
+    }
+
+    function addCard(front, back) {
+      const newCard = {
+        front: front.trim(),
+        back: back.trim(),
+        status: "learning"
+      };
+      state.cards.push(newCard);
+      buildDeck();
+      updateProgressUI();
+      updateCardUI();
+      saveState();
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      buildDeck();
+      updateCardUI();
+    }
+
+    function handleCardToggle() {
+      setCardFlipped(!state.flipped);
+    }
+
+    elements.card.addEventListener("click", handleCardToggle);
+    elements.card.addEventListener("keydown", (event) => {
+      if (event.code === "Space" || event.code === "Enter") {
+        event.preventDefault();
+        handleCardToggle();
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.target.matches("input, textarea")) return;
+      if (event.key === "ArrowRight") {
+        goNext();
+      }
+      if (event.key === "ArrowLeft") {
+        goPrev();
+      }
+      if (event.code === "Space") {
+        event.preventDefault();
+        setCardFlipped(!state.flipped);
+      }
+    });
+
+    elements.nextBtn.addEventListener("click", goNext);
+    elements.prevBtn.addEventListener("click", goPrev);
+    elements.shuffleBtn.addEventListener("click", shuffleDeck);
+    elements.resetBtn.addEventListener("click", resetProgress);
+    elements.knowBtn.addEventListener("click", () => markCard("known"));
+    elements.learningBtn.addEventListener("click", () => markCard("learning"));
+
+    elements.modeSelect.addEventListener("change", (event) => {
+      setMode(event.target.value);
+    });
+
+    elements.addForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const front = elements.frontInput.value.trim();
+      const back = elements.backInput.value.trim();
+      if (!front || !back) return;
+      addCard(front, back);
+      elements.frontInput.value = "";
+      elements.backInput.value = "";
+    });
+
+    loadState();
+    buildDeck();
+    updateProgressUI();
+    updateCardUI();
+  </script>
+</body>
+</html>

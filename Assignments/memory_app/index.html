@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Memory Match Game</title>
+  <style>
+    :root {
+      --bg-1: #f6f8ff;
+      --bg-2: #e8f0ff;
+      --surface: rgba(255, 255, 255, 0.78);
+      --surface-solid: #ffffff;
+      --text: #182230;
+      --muted: #5b6675;
+      --accent: #0ea5e9;
+      --accent-2: #22c55e;
+      --danger: #ef4444;
+      --gold: #f59e0b;
+      --ring: rgba(14, 165, 233, 0.35);
+      --shadow: 0 14px 40px rgba(15, 23, 42, 0.16);
+      --card-back-a: #0f172a;
+      --card-back-b: #1e293b;
+      --card-border: rgba(255, 255, 255, 0.5);
+    }
+
+    html[data-theme="dark"] {
+      --bg-1: #081220;
+      --bg-2: #10233a;
+      --surface: rgba(12, 24, 42, 0.75);
+      --surface-solid: #0e1d33;
+      --text: #e8f0ff;
+      --muted: #9cb0cc;
+      --accent: #38bdf8;
+      --accent-2: #4ade80;
+      --danger: #f87171;
+      --gold: #fbbf24;
+      --ring: rgba(56, 189, 248, 0.35);
+      --shadow: 0 16px 46px rgba(2, 8, 20, 0.58);
+      --card-back-a: #061127;
+      --card-back-b: #0c203f;
+      --card-border: rgba(147, 197, 253, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Trebuchet MS", "Segoe UI", Tahoma, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 10% 10%, rgba(14, 165, 233, 0.26), transparent 34%),
+        radial-gradient(circle at 90% 90%, rgba(34, 197, 94, 0.18), transparent 32%),
+        linear-gradient(150deg, var(--bg-1), var(--bg-2));
+      display: flex;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .app {
+      width: min(1000px, 100%);
+      display: grid;
+      gap: 14px;
+      align-content: start;
+    }
+
+    .panel {
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      background: var(--surface);
+      backdrop-filter: blur(8px);
+      box-shadow: var(--shadow);
+    }
+
+    .top {
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.25rem, 2.8vw, 1.9rem);
+      letter-spacing: 0.2px;
+    }
+
+    .sub {
+      color: var(--muted);
+      margin-top: 4px;
+      font-size: 0.95rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .controls label {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-right: 6px;
+    }
+
+    button,
+    select {
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font: inherit;
+      color: var(--text);
+      background: var(--surface-solid);
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    button:hover,
+    select:hover {
+      transform: translateY(-1px);
+      border-color: var(--accent);
+    }
+
+    button:focus-visible,
+    select:focus-visible,
+    .card:focus-visible {
+      outline: 0;
+      box-shadow: 0 0 0 4px var(--ring);
+    }
+
+    .primary {
+      background: linear-gradient(135deg, var(--accent), #0b7ebf);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .toggle-theme {
+      background: linear-gradient(135deg, #f59e0b, #f97316);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .stat {
+      background: var(--surface-solid);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+    }
+
+    .value {
+      margin-top: 4px;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .stars {
+      color: var(--gold);
+      letter-spacing: 2px;
+      font-size: 1.15rem;
+    }
+
+    .board-wrap {
+      padding: 14px;
+      min-height: 320px;
+      display: grid;
+    }
+
+    .board {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(4, minmax(64px, 1fr));
+      align-content: center;
+      justify-content: center;
+      margin: 0 auto;
+      width: min(100%, 620px);
+      animation: fade-in 450ms ease;
+    }
+
+    .board.grid-6 {
+      width: min(100%, 760px);
+      grid-template-columns: repeat(6, minmax(48px, 1fr));
+      gap: 8px;
+    }
+
+    @keyframes fade-in {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      position: relative;
+      aspect-ratio: 1;
+      border: 0;
+      background: none;
+      padding: 0;
+      cursor: pointer;
+      perspective: 900px;
+      transform-style: preserve-3d;
+    }
+
+    .card[disabled] {
+      cursor: not-allowed;
+    }
+
+    .card-inner {
+      position: absolute;
+      inset: 0;
+      border-radius: 14px;
+      transition: transform 420ms cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.25s ease;
+      transform-style: preserve-3d;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.18);
+    }
+
+    .card:hover .card-inner {
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.24);
+    }
+
+    .card.flipped .card-inner,
+    .card.matched .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .face {
+      position: absolute;
+      inset: 0;
+      border-radius: 14px;
+      backface-visibility: hidden;
+      display: grid;
+      place-items: center;
+      font-size: clamp(1.45rem, 4vw, 2.1rem);
+      border: 1px solid var(--card-border);
+    }
+
+    .front {
+      transform: rotateY(180deg);
+      background: linear-gradient(165deg, rgba(255, 255, 255, 0.98), rgba(236, 244, 255, 0.98));
+    }
+
+    html[data-theme="dark"] .front {
+      background: linear-gradient(165deg, #10243f, #0c1c31);
+    }
+
+    .back {
+      color: #dbeafe;
+      background:
+        radial-gradient(circle at 35% 35%, rgba(56, 189, 248, 0.45), transparent 35%),
+        repeating-linear-gradient(
+          45deg,
+          var(--card-back-a),
+          var(--card-back-a) 10px,
+          var(--card-back-b) 10px,
+          var(--card-back-b) 20px
+        );
+      font-size: clamp(1.2rem, 3vw, 1.9rem);
+      font-weight: 700;
+      text-shadow: 0 2px 6px rgba(15, 23, 42, 0.7);
+    }
+
+    .card.matched .front {
+      border-color: rgba(34, 197, 94, 0.78);
+      box-shadow: inset 0 0 0 2px rgba(34, 197, 94, 0.35);
+      animation: matched-pulse 500ms ease;
+      background: linear-gradient(160deg, rgba(220, 252, 231, 0.98), rgba(187, 247, 208, 0.95));
+    }
+
+    html[data-theme="dark"] .card.matched .front {
+      background: linear-gradient(160deg, rgba(17, 94, 89, 0.95), rgba(15, 118, 110, 0.95));
+    }
+
+    @keyframes matched-pulse {
+      0% { transform: rotateY(180deg) scale(1); }
+      40% { transform: rotateY(180deg) scale(1.06); }
+      100% { transform: rotateY(180deg) scale(1); }
+    }
+
+    .win-modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(8, 16, 32, 0.62);
+      z-index: 10;
+    }
+
+    .win-modal.show {
+      display: flex;
+      animation: fade-in 300ms ease;
+    }
+
+    .win-box {
+      width: min(460px, 100%);
+      background: var(--surface-solid);
+      color: var(--text);
+      border-radius: 18px;
+      padding: 20px;
+      border: 1px solid var(--card-border);
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+
+    .win-box h2 {
+      margin: 0 0 8px;
+      font-size: clamp(1.2rem, 3vw, 1.8rem);
+    }
+
+    .win-line {
+      color: var(--muted);
+      margin: 8px 0;
+    }
+
+    .win-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0 16px;
+    }
+
+    .confetti {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 720px) {
+      .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .stat:last-child {
+        grid-column: 1 / -1;
+      }
+
+      .board {
+        gap: 8px;
+      }
+
+      .board.grid-6 {
+        gap: 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas class="confetti" id="confettiCanvas" aria-hidden="true"></canvas>
+
+  <main class="app" aria-labelledby="gameTitle">
+    <section class="top panel">
+      <div class="header">
+        <div>
+          <h1 id="gameTitle">Memory Match Challenge</h1>
+          <div class="sub">Flip cards, find pairs, and beat your best score.</div>
+        </div>
+        <div class="controls">
+          <label for="difficulty">Grid</label>
+          <select id="difficulty" aria-label="Choose game difficulty">
+            <option value="4" selected>4 x 4 (Classic)</option>
+            <option value="6">6 x 6 (Expert)</option>
+          </select>
+          <button class="toggle-theme" id="themeBtn" aria-pressed="false">Dark Mode</button>
+          <button class="primary" id="restartBtn">Restart</button>
+        </div>
+      </div>
+
+      <section class="stats" aria-label="Game stats">
+        <article class="stat">
+          <div class="label">Time</div>
+          <div class="value" id="timeValue">00:00</div>
+        </article>
+        <article class="stat">
+          <div class="label">Moves</div>
+          <div class="value" id="movesValue">0</div>
+        </article>
+        <article class="stat">
+          <div class="label">Pairs</div>
+          <div class="value" id="pairsValue">0/8</div>
+        </article>
+        <article class="stat">
+          <div class="label">Stars</div>
+          <div class="value stars" id="starsValue" aria-label="Current star rating">★★★</div>
+        </article>
+        <article class="stat">
+          <div class="label">Best</div>
+          <div class="value" id="bestValue">--</div>
+        </article>
+      </section>
+    </section>
+
+    <section class="board-wrap panel">
+      <div class="sr-only" aria-live="polite" id="liveRegion"></div>
+      <div class="board" id="board" role="grid" aria-label="Memory card board"></div>
+    </section>
+  </main>
+
+  <section class="win-modal" id="winModal" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+    <div class="win-box">
+      <h2 id="winTitle">You Won! 🎉</h2>
+      <p class="win-line" id="winMessage">Amazing memory skills!</p>
+      <div class="win-stats">
+        <div class="stat"><div class="label">Time</div><div class="value" id="finalTime">00:00</div></div>
+        <div class="stat"><div class="label">Moves</div><div class="value" id="finalMoves">0</div></div>
+        <div class="stat"><div class="label">Stars</div><div class="value stars" id="finalStars">★★★</div></div>
+      </div>
+      <button class="primary" id="playAgainBtn">Play Again</button>
+    </div>
+  </section>
+
+  <script>
+    // Emoji pools by theme for a colorful, image-free experience.
+    const ICONS = {
+      classic: ["🦁", "🐼", "🦊", "🐸", "🐙", "🦋", "🦄", "🐧", "🍓", "🍉", "🍇", "🍋", "⚽", "🎸", "🚀", "🪐", "💡", "🎧"],
+      pakistan: ["🇵🇰", "🕌", "🏏", "🍵", "🌙", "⭐", "🧕", "🧠", "🥭", "🧄", "🚚", "🎉", "📿", "📚", "🧿", "☀️", "🕊️", "🌿"]
+    };
+
+    const state = {
+      grid: 4,
+      cards: [],
+      flipped: [],
+      matchedPairs: 0,
+      lockBoard: false,
+      moves: 0,
+      timer: 0,
+      timerId: null,
+      started: false,
+      theme: "light"
+    };
+
+    const board = document.getElementById("board");
+    const timeValue = document.getElementById("timeValue");
+    const movesValue = document.getElementById("movesValue");
+    const pairsValue = document.getElementById("pairsValue");
+    const starsValue = document.getElementById("starsValue");
+    const bestValue = document.getElementById("bestValue");
+    const difficulty = document.getElementById("difficulty");
+    const restartBtn = document.getElementById("restartBtn");
+    const themeBtn = document.getElementById("themeBtn");
+    const liveRegion = document.getElementById("liveRegion");
+
+    const winModal = document.getElementById("winModal");
+    const finalTime = document.getElementById("finalTime");
+    const finalMoves = document.getElementById("finalMoves");
+    const finalStars = document.getElementById("finalStars");
+    const winMessage = document.getElementById("winMessage");
+    const playAgainBtn = document.getElementById("playAgainBtn");
+
+    const confettiCanvas = document.getElementById("confettiCanvas");
+    const ctx = confettiCanvas.getContext("2d");
+
+    function formatTime(seconds) {
+      const min = String(Math.floor(seconds / 60)).padStart(2, "0");
+      const sec = String(seconds % 60).padStart(2, "0");
+      return `${min}:${sec}`;
+    }
+
+    function shuffle(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function getStarCount(moves, grid) {
+      const baseline = grid === 4 ? 20 : 50;
+      if (moves <= baseline) return 3;
+      if (moves <= baseline + Math.round(baseline * 0.4)) return 2;
+      return 1;
+    }
+
+    function starString(count) {
+      return "★".repeat(count) + "☆".repeat(3 - count);
+    }
+
+    function bestKey() {
+      return `memoryBest_${state.grid}`;
+    }
+
+    function readBestScore() {
+      const raw = localStorage.getItem(bestKey());
+      if (!raw) return null;
+      try {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.time !== "number" || typeof parsed.moves !== "number") return null;
+        return parsed;
+      } catch {
+        return null;
+      }
+    }
+
+    function updateBestScore() {
+      const current = { time: state.timer, moves: state.moves };
+      const best = readBestScore();
+      const isBetter =
+        !best ||
+        current.time < best.time ||
+        (current.time === best.time && current.moves < best.moves);
+
+      if (isBetter) {
+        localStorage.setItem(bestKey(), JSON.stringify(current));
+      }
+
+      renderBestScore();
+      return isBetter;
+    }
+
+    function renderBestScore() {
+      const best = readBestScore();
+      bestValue.textContent = best ? `${formatTime(best.time)} / ${best.moves} moves` : "--";
+    }
+
+    function updateStats() {
+      timeValue.textContent = formatTime(state.timer);
+      movesValue.textContent = String(state.moves);
+      const totalPairs = (state.grid * state.grid) / 2;
+      pairsValue.textContent = `${state.matchedPairs}/${totalPairs}`;
+      starsValue.textContent = starString(getStarCount(state.moves, state.grid));
+    }
+
+    function startTimerIfNeeded() {
+      if (state.started) return;
+      state.started = true;
+      state.timerId = setInterval(() => {
+        state.timer += 1;
+        updateStats();
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (state.timerId) clearInterval(state.timerId);
+      state.timerId = null;
+    }
+
+    function pickIconSet(totalPairs) {
+      const source = Math.random() > 0.5 ? ICONS.classic : ICONS.pakistan;
+      return shuffle(source).slice(0, totalPairs);
+    }
+
+    function createDeck() {
+      const totalPairs = (state.grid * state.grid) / 2;
+      const icons = pickIconSet(totalPairs);
+      const deck = shuffle([...icons, ...icons]).map((icon, index) => ({
+        id: index,
+        icon,
+        matched: false
+      }));
+      state.cards = deck;
+    }
+
+    function createCardElement(card, index) {
+      const cardBtn = document.createElement("button");
+      cardBtn.className = "card";
+      cardBtn.type = "button";
+      cardBtn.dataset.index = String(index);
+      cardBtn.setAttribute("role", "gridcell");
+      cardBtn.setAttribute("aria-label", "Hidden card");
+
+      cardBtn.innerHTML = `
+        <span class="card-inner">
+          <span class="face back" aria-hidden="true">🧠</span>
+          <span class="face front" aria-hidden="true">${card.icon}</span>
+        </span>
+      `;
+
+      cardBtn.addEventListener("click", onCardClick);
+      cardBtn.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onCardClick(event);
+        }
+      });
+
+      return cardBtn;
+    }
+
+    function renderBoard() {
+      board.innerHTML = "";
+      board.classList.toggle("grid-6", state.grid === 6);
+      board.style.gridTemplateColumns = `repeat(${state.grid}, minmax(${state.grid === 6 ? 48 : 64}px, 1fr))`;
+
+      state.cards.forEach((card, index) => {
+        board.appendChild(createCardElement(card, index));
+      });
+    }
+
+    function getCardButton(index) {
+      return board.querySelector(`.card[data-index="${index}"]`);
+    }
+
+    function flipCard(index) {
+      const button = getCardButton(index);
+      if (!button) return;
+      button.classList.add("flipped");
+      button.setAttribute("aria-label", `Revealed ${state.cards[index].icon}`);
+    }
+
+    function unflipCard(index) {
+      const button = getCardButton(index);
+      if (!button) return;
+      button.classList.remove("flipped");
+      button.setAttribute("aria-label", "Hidden card");
+    }
+
+    function markMatched(index) {
+      const button = getCardButton(index);
+      if (!button) return;
+      button.classList.add("matched");
+      button.disabled = true;
+      button.setAttribute("aria-label", `Matched ${state.cards[index].icon}`);
+    }
+
+    function announce(message) {
+      liveRegion.textContent = "";
+      setTimeout(() => {
+        liveRegion.textContent = message;
+      }, 30);
+    }
+
+    function evaluateTurn() {
+      if (state.flipped.length < 2) return;
+
+      state.lockBoard = true;
+      state.moves += 1;
+      updateStats();
+
+      const [firstIndex, secondIndex] = state.flipped;
+      const first = state.cards[firstIndex];
+      const second = state.cards[secondIndex];
+
+      if (first.icon === second.icon) {
+        first.matched = true;
+        second.matched = true;
+        markMatched(firstIndex);
+        markMatched(secondIndex);
+        state.flipped = [];
+        state.lockBoard = false;
+        state.matchedPairs += 1;
+        updateStats();
+        announce("Pair matched!");
+
+        const targetPairs = (state.grid * state.grid) / 2;
+        if (state.matchedPairs === targetPairs) {
+          onWin();
+        }
+      } else {
+        announce("Not a match. Try again.");
+        setTimeout(() => {
+          unflipCard(firstIndex);
+          unflipCard(secondIndex);
+          state.flipped = [];
+          state.lockBoard = false;
+        }, 800);
+      }
+    }
+
+    function onCardClick(event) {
+      const button = event.currentTarget;
+      const index = Number(button.dataset.index);
+
+      if (state.lockBoard) return;
+      if (state.flipped.includes(index)) return;
+      if (state.cards[index].matched) return;
+
+      startTimerIfNeeded();
+      flipCard(index);
+      state.flipped.push(index);
+
+      if (state.flipped.length === 2) {
+        evaluateTurn();
+      }
+    }
+
+    function resetGame() {
+      stopTimer();
+      state.cards = [];
+      state.flipped = [];
+      state.matchedPairs = 0;
+      state.lockBoard = false;
+      state.moves = 0;
+      state.timer = 0;
+      state.started = false;
+
+      createDeck();
+      renderBoard();
+      updateStats();
+      renderBestScore();
+      hideWinModal();
+      stopConfetti();
+      announce("New game started.");
+    }
+
+    function onWin() {
+      stopTimer();
+      const stars = starString(getStarCount(state.moves, state.grid));
+      const isNewBest = updateBestScore();
+
+      finalTime.textContent = formatTime(state.timer);
+      finalMoves.textContent = String(state.moves);
+      finalStars.textContent = stars;
+      winMessage.textContent = isNewBest
+        ? "New Best Score! Outstanding performance."
+        : "Great memory! Try one more round to beat your best.";
+
+      winModal.classList.add("show");
+      launchConfetti();
+      announce("Congratulations! You matched all cards.");
+      playAgainBtn.focus();
+    }
+
+    function hideWinModal() {
+      winModal.classList.remove("show");
+    }
+
+    function syncThemeButton() {
+      const isDark = state.theme === "dark";
+      themeBtn.textContent = isDark ? "Light Mode" : "Dark Mode";
+      themeBtn.setAttribute("aria-pressed", String(isDark));
+    }
+
+    function applyTheme(theme) {
+      state.theme = theme;
+      document.documentElement.setAttribute("data-theme", theme);
+      localStorage.setItem("memoryTheme", theme);
+      syncThemeButton();
+    }
+
+    function initTheme() {
+      const saved = localStorage.getItem("memoryTheme");
+      if (saved === "dark" || saved === "light") {
+        applyTheme(saved);
+      } else {
+        applyTheme("light");
+      }
+    }
+
+    // Lightweight confetti using a canvas overlay (no libraries needed).
+    let confettiPieces = [];
+    let confettiAnimId = null;
+
+    function resizeConfettiCanvas() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+
+    function launchConfetti() {
+      resizeConfettiCanvas();
+      confettiPieces = Array.from({ length: 180 }, () => ({
+        x: Math.random() * confettiCanvas.width,
+        y: Math.random() * -confettiCanvas.height,
+        size: 5 + Math.random() * 7,
+        speedY: 1.6 + Math.random() * 3.2,
+        speedX: -1.3 + Math.random() * 2.6,
+        rotation: Math.random() * Math.PI * 2,
+        rotationSpeed: -0.12 + Math.random() * 0.24,
+        color: ["#22c55e", "#38bdf8", "#f59e0b", "#ef4444", "#a78bfa"][Math.floor(Math.random() * 5)]
+      }));
+
+      const endAt = performance.now() + 3500;
+
+      const animate = (now) => {
+        ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+
+        confettiPieces.forEach((p) => {
+          p.x += p.speedX;
+          p.y += p.speedY;
+          p.rotation += p.rotationSpeed;
+
+          if (p.y > confettiCanvas.height + 20) {
+            p.y = -20;
+            p.x = Math.random() * confettiCanvas.width;
+          }
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rotation);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          ctx.restore();
+        });
+
+        if (now < endAt) {
+          confettiAnimId = requestAnimationFrame(animate);
+        } else {
+          stopConfetti();
+        }
+      };
+
+      stopConfetti();
+      confettiAnimId = requestAnimationFrame(animate);
+    }
+
+    function stopConfetti() {
+      if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+      confettiAnimId = null;
+      ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    }
+
+    difficulty.addEventListener("change", () => {
+      state.grid = Number(difficulty.value);
+      resetGame();
+    });
+
+    restartBtn.addEventListener("click", resetGame);
+    playAgainBtn.addEventListener("click", resetGame);
+
+    themeBtn.addEventListener("click", () => {
+      applyTheme(state.theme === "dark" ? "light" : "dark");
+    });
+
+    winModal.addEventListener("click", (event) => {
+      if (event.target === winModal) {
+        hideWinModal();
+      }
+    });
+
+    window.addEventListener("resize", resizeConfettiCanvas);
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && winModal.classList.contains("show")) {
+        hideWinModal();
+      }
+    });
+
+    function init() {
+      initTheme();
+      state.grid = Number(difficulty.value);
+      resetGame();
+    }
+
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Space Explorer Idle Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #04050c;
+      --bg-deep: #02030a;
+      --card: rgba(8, 14, 33, 0.72);
+      --card-border: rgba(113, 224, 255, 0.3);
+      --text: #d9f2ff;
+      --muted: #8fb2cb;
+      --accent: #58e6ff;
+      --accent-2: #6fffb9;
+      --danger: #ff739b;
+      --glow: 0 0 18px rgba(88, 230, 255, 0.5), 0 0 32px rgba(88, 230, 255, 0.2);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+    }
+
+    body {
+      font-family: "Exo 2", sans-serif;
+      background: radial-gradient(circle at 15% 20%, #11285f 0%, transparent 32%),
+                  radial-gradient(circle at 80% 80%, #2a164f 0%, transparent 38%),
+                  radial-gradient(circle at 50% 50%, #0a1029 0%, var(--bg) 50%, var(--bg-deep) 100%);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    .space {
+      min-height: 100%;
+      position: relative;
+      isolation: isolate;
+      padding: 24px;
+    }
+
+    .starfield,
+    .starfield::before,
+    .starfield::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -3;
+      background-image:
+        radial-gradient(1px 1px at 14% 20%, rgba(255, 255, 255, 0.85) 99%, transparent 100%),
+        radial-gradient(1px 1px at 37% 62%, rgba(255, 255, 255, 0.9) 99%, transparent 100%),
+        radial-gradient(1px 1px at 69% 35%, rgba(173, 230, 255, 0.95) 99%, transparent 100%),
+        radial-gradient(1.2px 1.2px at 82% 78%, rgba(255, 255, 255, 0.85) 99%, transparent 100%),
+        radial-gradient(1px 1px at 55% 12%, rgba(163, 255, 205, 0.85) 99%, transparent 100%),
+        radial-gradient(1.3px 1.3px at 9% 74%, rgba(255, 255, 255, 0.8) 99%, transparent 100%),
+        radial-gradient(1px 1px at 91% 51%, rgba(255, 255, 255, 0.9) 99%, transparent 100%),
+        radial-gradient(1px 1px at 27% 86%, rgba(185, 220, 255, 0.95) 99%, transparent 100%);
+      background-size: 320px 320px;
+      animation: drift 48s linear infinite;
+      opacity: 0.9;
+      pointer-events: none;
+    }
+
+    .starfield::before {
+      background-size: 540px 540px;
+      animation-duration: 80s;
+      opacity: 0.4;
+      filter: blur(0.3px);
+    }
+
+    .starfield::after {
+      background-size: 760px 760px;
+      animation-duration: 120s;
+      opacity: 0.25;
+      filter: blur(0.7px);
+    }
+
+    .nebula {
+      position: absolute;
+      inset: 0;
+      z-index: -2;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(71, 148, 255, 0.12), transparent 45%),
+        radial-gradient(circle at 68% 40%, rgba(196, 88, 255, 0.13), transparent 40%),
+        radial-gradient(circle at 50% 75%, rgba(49, 255, 204, 0.08), transparent 40%);
+      filter: blur(8px);
+      animation: breathe 9s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin: 6px auto 20px;
+      max-width: 1220px;
+      flex-wrap: wrap;
+    }
+
+    .title {
+      font-size: clamp(1.3rem, 2.7vw, 2rem);
+      letter-spacing: 1.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      text-shadow: 0 0 12px rgba(111, 255, 185, 0.35);
+    }
+
+    .stats {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      font-weight: 700;
+    }
+
+    .stat {
+      background: rgba(10, 16, 37, 0.6);
+      border: 1px solid rgba(111, 255, 185, 0.25);
+      border-radius: 999px;
+      padding: 8px 14px;
+      box-shadow: inset 0 0 16px rgba(111, 255, 185, 0.08);
+    }
+
+    .sound-toggle {
+      border: 1px solid rgba(88, 230, 255, 0.45);
+      background: linear-gradient(180deg, rgba(16, 35, 63, 0.85), rgba(8, 21, 42, 0.9));
+      color: #dcf6ff;
+      border-radius: 999px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 700;
+      transition: transform 0.08s ease, border-color 0.2s ease;
+    }
+
+    .sound-toggle:hover {
+      border-color: rgba(111, 255, 185, 0.72);
+    }
+
+    .sound-toggle:active {
+      transform: scale(0.98);
+    }
+
+    .layout {
+      max-width: 1220px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(9, 15, 34, 0.78), rgba(5, 10, 24, 0.82));
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.03) inset, 0 16px 30px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(6px);
+    }
+
+    .collector {
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .collect-btn {
+      position: relative;
+      width: min(300px, 80vw);
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      border: 2px solid rgba(111, 255, 185, 0.65);
+      background:
+        radial-gradient(circle at 28% 30%, #fff8d1 0%, #ffdb6b 16%, #f7a83c 35%, #d36215 55%, #52170a 100%);
+      box-shadow: 0 0 28px rgba(255, 197, 87, 0.55), 0 0 50px rgba(255, 151, 41, 0.25), inset 0 0 40px rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      transition: transform 0.08s ease-out, filter 0.2s ease;
+      margin: 8px auto 14px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    .collect-btn::after {
+      content: "";
+      position: absolute;
+      width: 150%;
+      height: 150%;
+      background: conic-gradient(from 20deg, transparent 0deg, rgba(255, 255, 255, 0.25) 120deg, transparent 240deg);
+      animation: spin 12s linear infinite;
+      mix-blend-mode: screen;
+    }
+
+    .collect-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-2px);
+    }
+
+    .collect-btn:active {
+      transform: scale(0.97);
+    }
+
+    .collect-label {
+      position: relative;
+      z-index: 1;
+      font-size: clamp(1rem, 2.5vw, 1.35rem);
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      text-shadow: 0 0 8px rgba(0, 0, 0, 0.65);
+      color: #fffce8;
+      max-width: 70%;
+    }
+
+    .click-hint {
+      color: var(--muted);
+      margin-bottom: 16px;
+      font-size: 0.95rem;
+    }
+
+    .prestige-wrap {
+      border-top: 1px solid rgba(111, 255, 185, 0.15);
+      margin-top: 10px;
+      padding-top: 14px;
+    }
+
+    .prestige-btn {
+      border: 1px solid rgba(255, 115, 155, 0.6);
+      background: linear-gradient(180deg, rgba(255, 115, 155, 0.2), rgba(255, 77, 122, 0.18));
+      color: #ffe0ea;
+      padding: 10px 16px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      box-shadow: 0 0 14px rgba(255, 115, 155, 0.25);
+      transition: transform 0.08s ease, opacity 0.2s ease;
+    }
+
+    .prestige-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .prestige-btn:not(:disabled):active {
+      transform: scale(0.98);
+    }
+
+    .prestige-meta {
+      margin-top: 10px;
+      font-size: 0.93rem;
+      color: #ffc9d7;
+      min-height: 20px;
+    }
+
+    .section-title {
+      margin: 0 0 12px;
+      font-size: 1.12rem;
+      letter-spacing: 0.5px;
+      color: #bceeff;
+    }
+
+    .upgrade-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .achievements {
+      margin-top: 14px;
+      border-top: 1px solid rgba(111, 255, 185, 0.16);
+      padding-top: 12px;
+    }
+
+    .achievement-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .achievement-item {
+      border: 1px solid rgba(111, 255, 185, 0.2);
+      border-radius: 10px;
+      padding: 9px;
+      background: rgba(9, 18, 39, 0.62);
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .achievement-item.unlocked {
+      color: #dcfff2;
+      border-color: rgba(111, 255, 185, 0.72);
+      box-shadow: inset 0 0 14px rgba(111, 255, 185, 0.12);
+    }
+
+    .upgrade-btn {
+      width: 100%;
+      text-align: left;
+      border: 1px solid rgba(88, 230, 255, 0.38);
+      background: linear-gradient(180deg, rgba(18, 38, 67, 0.82), rgba(8, 20, 42, 0.86));
+      color: var(--text);
+      padding: 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .upgrade-btn:hover:not(:disabled) {
+      border-color: rgba(111, 255, 185, 0.7);
+      transform: translateY(-1px);
+      box-shadow: var(--glow);
+    }
+
+    .upgrade-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .upgrade-name {
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .upgrade-meta {
+      color: var(--muted);
+      font-size: 0.92rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .planet-panel {
+      display: grid;
+      gap: 14px;
+    }
+
+    .solar-system {
+      position: relative;
+      min-height: 260px;
+      border-radius: 14px;
+      border: 1px solid rgba(111, 255, 185, 0.2);
+      background: radial-gradient(circle at 50% 50%, rgba(54, 110, 194, 0.2), rgba(4, 8, 20, 0.85) 62%);
+      overflow: hidden;
+    }
+
+    .sun {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 48px;
+      height: 48px;
+      margin-left: -24px;
+      margin-top: -24px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fff6c8 0%, #ffd16a 45%, #ff8f1f 100%);
+      box-shadow: 0 0 26px rgba(255, 179, 72, 0.8);
+      z-index: 2;
+    }
+
+    .orbit {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      border-radius: 50%;
+      border: 1px dashed rgba(141, 208, 255, 0.25);
+      transform: translate(-50%, -50%);
+      animation: orbit-spin linear infinite;
+    }
+
+    .orbit .planet-dot {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      top: -7px;
+      left: 50%;
+      transform: translateX(-50%);
+      box-shadow: 0 0 10px currentColor;
+    }
+
+    .orbit.new {
+      animation: orbit-appear 550ms cubic-bezier(0.16, 1, 0.3, 1), orbit-spin linear infinite;
+    }
+
+    .planet-list {
+      display: grid;
+      gap: 8px;
+      max-height: 250px;
+      overflow: auto;
+      padding-right: 2px;
+    }
+
+    .planet-item {
+      border: 1px solid rgba(111, 255, 185, 0.2);
+      border-radius: 10px;
+      padding: 10px;
+      background: rgba(10, 19, 40, 0.66);
+      color: var(--muted);
+      transition: transform 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+    }
+
+    .planet-item.unlocked {
+      color: #dbfbf1;
+      border-color: rgba(111, 255, 185, 0.7);
+      box-shadow: inset 0 0 16px rgba(111, 255, 185, 0.12);
+    }
+
+    .planet-item.pop {
+      animation: planet-pop 480ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .planet-name {
+      font-weight: 700;
+    }
+
+    .planet-req {
+      font-size: 0.86rem;
+      margin-top: 3px;
+    }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      background: rgba(9, 17, 38, 0.94);
+      border: 1px solid rgba(111, 255, 185, 0.65);
+      color: #d9ffef;
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), 0 0 16px rgba(111, 255, 185, 0.2);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      max-width: min(300px, 85vw);
+      font-size: 0.95rem;
+      z-index: 5;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .particle {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      background: radial-gradient(circle, #fff 0%, #b1f8ff 55%, transparent 70%);
+      border-radius: 50%;
+      pointer-events: none;
+      animation: burst 620ms ease-out forwards;
+      box-shadow: 0 0 8px rgba(179, 245, 255, 0.8);
+    }
+
+    @keyframes drift {
+      from { transform: translate3d(0, 0, 0); }
+      to { transform: translate3d(-320px, 320px, 0); }
+    }
+
+    @keyframes breathe {
+      from { opacity: 0.85; }
+      to { opacity: 1; }
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes orbit-spin {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+
+    @keyframes orbit-appear {
+      from { transform: translate(-50%, -50%) scale(0.05); opacity: 0; filter: blur(10px); }
+      to { transform: translate(-50%, -50%) scale(1); opacity: 1; filter: blur(0); }
+    }
+
+    @keyframes planet-pop {
+      from { transform: scale(0.2); opacity: 0; filter: blur(8px); }
+      to { transform: scale(1); opacity: 1; filter: blur(0); }
+    }
+
+    @keyframes burst {
+      to {
+        transform: translate(var(--dx), var(--dy)) scale(0.2);
+        opacity: 0;
+      }
+    }
+
+    @media (max-width: 1080px) {
+      .layout {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .collector {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .space {
+        padding: 14px;
+      }
+
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .solar-system {
+        min-height: 220px;
+      }
+
+      .stats {
+        gap: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="space">
+    <div class="starfield"></div>
+    <div class="nebula"></div>
+
+    <header class="hud">
+      <div class="title">Space Explorer Command</div>
+      <div class="stats">
+        <div class="stat" id="dustCount">⭐ 0 Star Dust</div>
+        <div class="stat" id="rateCount">+0 / sec</div>
+        <div class="stat" id="multiCount">Multiplier x1.00</div>
+        <div class="stat" id="achievementProgress">Achievements 0% • 0/0</div>
+        <button class="sound-toggle" id="soundToggle" type="button">🔊 Sound On</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="card collector">
+        <button class="collect-btn" id="collectBtn" aria-label="Collect Star Dust">
+          <span class="collect-label">Collect Star Dust</span>
+        </button>
+        <div class="click-hint">Every click expands your galactic empire.</div>
+
+        <div class="prestige-wrap">
+          <button class="prestige-btn" id="prestigeBtn" disabled>Big Bang 💥</button>
+          <div class="prestige-meta" id="prestigeInfo">Need 20,000 run dust to trigger prestige.</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="section-title">Auto-Collectors</h2>
+        <div class="upgrade-list" id="upgradeList"></div>
+
+        <div class="achievements">
+          <h2 class="section-title">Achievements</h2>
+          <div class="achievement-list" id="achievementList"></div>
+        </div>
+      </section>
+
+      <section class="card planet-panel">
+        <h2 class="section-title">Solar System Progress</h2>
+        <div class="solar-system" id="solarSystem">
+          <div class="sun"></div>
+        </div>
+        <div class="planet-list" id="planetList"></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      const SAVE_KEY = "space_explorer_idle_v1";
+      const PRESTIGE_THRESHOLD = 20000;
+      const formatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+
+      const achievementDefs = [
+        { id: "first_click", title: "First Contact", desc: "Collect your first Star Dust." },
+        { id: "dust_1k", title: "Stellar Miner", desc: "Reach ⭐ 1,000 Star Dust." },
+        { id: "dust_10k", title: "Galactic Hoarder", desc: "Reach ⭐ 10,000 Star Dust." },
+        { id: "first_upgrade", title: "Engineer", desc: "Buy your first auto-collector." },
+        { id: "all_planets", title: "Planet Cartographer", desc: "Unlock all planets." },
+        { id: "first_prestige", title: "Rebirth Protocol", desc: "Trigger Big Bang once." }
+      ];
+
+      const upgrades = {
+        satellite: { name: "Satellite", baseCost: 50, rate: 1, owned: 0 },
+        station: { name: "Space Station", baseCost: 250, rate: 5, owned: 0 },
+        warp: { name: "Warp Drive", baseCost: 1000, rate: 20, owned: 0 },
+        dyson: { name: "Dyson Sphere", baseCost: 10000, rate: 100, owned: 0 }
+      };
+
+      const planets = [
+        { name: "Mercury", required: 100, color: "#b7c7d6", orbit: 88 },
+        { name: "Mars", required: 500, color: "#ff8f67", orbit: 118 },
+        { name: "Venus", required: 1500, color: "#ffc674", orbit: 148 },
+        { name: "Jupiter", required: 5000, color: "#ffbc7a", orbit: 178 },
+        { name: "Neptune", required: 15000, color: "#66d4ff", orbit: 208 }
+      ];
+
+      const state = {
+        dust: 0,
+        totalLifetimeDust: 0,
+        runDustCollected: 0,
+        prestigeLevel: 0,
+        multiplier: 1,
+        unlockedPlanets: new Set(),
+        unlockedAchievements: new Set(),
+        soundEnabled: true,
+        lastSavedAt: Date.now(),
+        toastTimer: null
+      };
+
+      const el = {
+        dustCount: document.getElementById("dustCount"),
+        rateCount: document.getElementById("rateCount"),
+        multiCount: document.getElementById("multiCount"),
+        achievementProgress: document.getElementById("achievementProgress"),
+        soundToggle: document.getElementById("soundToggle"),
+        collectBtn: document.getElementById("collectBtn"),
+        upgradeList: document.getElementById("upgradeList"),
+        achievementList: document.getElementById("achievementList"),
+        planetList: document.getElementById("planetList"),
+        solarSystem: document.getElementById("solarSystem"),
+        prestigeBtn: document.getElementById("prestigeBtn"),
+        prestigeInfo: document.getElementById("prestigeInfo"),
+        toast: document.getElementById("toast")
+      };
+
+      let audioCtx = null;
+
+      function ensureAudioContext() {
+        if (audioCtx) return audioCtx;
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        audioCtx = new Ctx();
+        return audioCtx;
+      }
+
+      function playTone(freq, duration, type, volume, startDelay = 0) {
+        if (!state.soundEnabled) return;
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime + startDelay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      function playClickSound() {
+        playTone(780, 0.06, "triangle", 0.04);
+      }
+
+      function playBuySound() {
+        playTone(330, 0.09, "square", 0.035);
+        playTone(460, 0.11, "triangle", 0.028, 0.05);
+      }
+
+      function playUnlockSound() {
+        playTone(520, 0.12, "triangle", 0.03);
+        playTone(680, 0.15, "triangle", 0.025, 0.06);
+        playTone(860, 0.18, "sine", 0.02, 0.12);
+      }
+
+      function playPrestigeSound() {
+        if (!state.soundEnabled) return;
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(65, now + 0.7);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.06, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.74);
+      }
+
+      function currentRate() {
+        const base = Object.values(upgrades).reduce((sum, up) => sum + up.owned * up.rate, 0);
+        return base * state.multiplier;
+      }
+
+      function clickGain() {
+        return 1 * state.multiplier;
+      }
+
+      function upgradeCost(up) {
+        return Math.floor(up.baseCost * Math.pow(1.15, up.owned));
+      }
+
+      function format(num) {
+        return formatter.format(Math.floor(num));
+      }
+
+      function showToast(message) {
+        el.toast.textContent = message;
+        el.toast.classList.add("show");
+        clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => {
+          el.toast.classList.remove("show");
+        }, 1700);
+      }
+
+      function unlockAchievement(id) {
+        if (state.unlockedAchievements.has(id)) return;
+        const def = achievementDefs.find((a) => a.id === id);
+        if (!def) return;
+
+        state.unlockedAchievements.add(id);
+        showToast(`Achievement unlocked: ${def.title}`);
+        playUnlockSound();
+      }
+
+      function checkAchievements(trigger) {
+        if (trigger === "click" && state.totalLifetimeDust > 0) {
+          unlockAchievement("first_click");
+        }
+
+        if (state.dust >= 1000) {
+          unlockAchievement("dust_1k");
+        }
+
+        if (state.dust >= 10000) {
+          unlockAchievement("dust_10k");
+        }
+
+        if (Object.values(upgrades).some((up) => up.owned > 0)) {
+          unlockAchievement("first_upgrade");
+        }
+
+        if (state.unlockedPlanets.size === planets.length) {
+          unlockAchievement("all_planets");
+        }
+
+        if (state.prestigeLevel > 0) {
+          unlockAchievement("first_prestige");
+        }
+      }
+
+      function spawnParticles(event) {
+        const rect = el.collectBtn.getBoundingClientRect();
+        const originX = event.clientX - rect.left;
+        const originY = event.clientY - rect.top;
+
+        for (let i = 0; i < 14; i += 1) {
+          const particle = document.createElement("span");
+          particle.className = "particle";
+          const angle = (Math.PI * 2 * i) / 14 + Math.random() * 0.5;
+          const distance = 24 + Math.random() * 44;
+          particle.style.left = `${originX}px`;
+          particle.style.top = `${originY}px`;
+          particle.style.setProperty("--dx", `${Math.cos(angle) * distance}px`);
+          particle.style.setProperty("--dy", `${Math.sin(angle) * distance}px`);
+          el.collectBtn.appendChild(particle);
+          setTimeout(() => particle.remove(), 650);
+        }
+      }
+
+      function renderUpgrades() {
+        el.upgradeList.innerHTML = "";
+        Object.entries(upgrades).forEach(([key, up]) => {
+          const cost = upgradeCost(up);
+          const affordable = state.dust >= cost;
+
+          const btn = document.createElement("button");
+          btn.className = "upgrade-btn";
+          btn.disabled = !affordable;
+          btn.setAttribute("data-key", key);
+          btn.innerHTML = `
+            <div class="upgrade-name">${up.name} <span style="color:#8de3ff;">(+${up.rate}/sec)</span></div>
+            <div class="upgrade-meta">
+              <span>Cost: ⭐ ${format(cost)}</span>
+              <span>Owned: ${up.owned}</span>
+            </div>
+          `;
+          btn.addEventListener("click", () => buyUpgrade(key));
+
+          el.upgradeList.appendChild(btn);
+        });
+      }
+
+      function renderAchievements() {
+        el.achievementList.innerHTML = "";
+        achievementDefs.forEach((ach) => {
+          const unlocked = state.unlockedAchievements.has(ach.id);
+          const item = document.createElement("div");
+          item.className = `achievement-item ${unlocked ? "unlocked" : ""}`.trim();
+          item.innerHTML = `
+            <div style="font-weight:700;">${unlocked ? "🏆" : "🔒"} ${ach.title}</div>
+            <div style="font-size:0.84rem; margin-top:3px;">${ach.desc}</div>
+          `;
+          el.achievementList.appendChild(item);
+        });
+      }
+
+      function renderPlanets() {
+        el.planetList.innerHTML = "";
+
+        planets.forEach((planet, index) => {
+          const unlocked = state.unlockedPlanets.has(planet.name);
+          const item = document.createElement("div");
+          item.className = `planet-item ${unlocked ? "unlocked" : ""}`.trim();
+          item.innerHTML = `
+            <div class="planet-name">${planet.name}</div>
+            <div class="planet-req">${unlocked ? "Unlocked" : `Unlock at ⭐ ${format(planet.required)}`}</div>
+          `;
+          el.planetList.appendChild(item);
+
+          const existingOrbit = document.querySelector(`.orbit[data-planet="${planet.name}"]`);
+          if (unlocked && !existingOrbit) {
+            const orbit = document.createElement("div");
+            orbit.className = "orbit new";
+            orbit.dataset.planet = planet.name;
+            orbit.style.width = `${planet.orbit}px`;
+            orbit.style.height = `${planet.orbit}px`;
+            orbit.style.animationDuration = `${10 + index * 4}s`;
+
+            const dot = document.createElement("div");
+            dot.className = "planet-dot";
+            dot.style.color = planet.color;
+            dot.style.background = planet.color;
+            orbit.appendChild(dot);
+            el.solarSystem.appendChild(orbit);
+
+            item.classList.add("pop");
+            setTimeout(() => orbit.classList.remove("new"), 600);
+          }
+
+          if (!unlocked && existingOrbit) {
+            existingOrbit.remove();
+          }
+        });
+      }
+
+      function nextPrestigeGain() {
+        if (state.runDustCollected < PRESTIGE_THRESHOLD) {
+          return 0;
+        }
+        return Math.max(1, Math.floor(Math.sqrt(state.runDustCollected / PRESTIGE_THRESHOLD)));
+      }
+
+      function refreshUI() {
+        const rate = currentRate();
+        const totalAchievements = achievementDefs.length;
+        const unlockedAchievements = state.unlockedAchievements.size;
+        const achievementPct = totalAchievements > 0
+          ? Math.floor((unlockedAchievements / totalAchievements) * 100)
+          : 0;
+        el.dustCount.textContent = `⭐ ${format(state.dust)} Star Dust`;
+        el.rateCount.textContent = `+${format(rate)} / sec`;
+        el.multiCount.textContent = `Multiplier x${state.multiplier.toFixed(2)}`;
+        el.achievementProgress.textContent = `Achievements ${achievementPct}% • ${unlockedAchievements}/${totalAchievements}`;
+        el.soundToggle.textContent = state.soundEnabled ? "🔊 Sound On" : "🔇 Sound Off";
+
+        const gain = nextPrestigeGain();
+        const canPrestige = gain > 0;
+        el.prestigeBtn.disabled = !canPrestige;
+        el.prestigeInfo.textContent = canPrestige
+          ? `Reset run for +${gain} permanent multiplier level(s).`
+          : `Need ${format(PRESTIGE_THRESHOLD)} run dust to trigger prestige.`;
+
+        renderUpgrades();
+        renderPlanets();
+        renderAchievements();
+      }
+
+      function checkPlanetUnlocks() {
+        planets.forEach((planet) => {
+          if (state.dust >= planet.required && !state.unlockedPlanets.has(planet.name)) {
+            state.unlockedPlanets.add(planet.name);
+            showToast(`Planet discovered: ${planet.name}!`);
+            playUnlockSound();
+          }
+        });
+      }
+
+      function addDust(amount) {
+        state.dust += amount;
+        state.totalLifetimeDust += amount;
+        state.runDustCollected += amount;
+        checkPlanetUnlocks();
+        checkAchievements();
+        refreshUI();
+      }
+
+      function buyUpgrade(key) {
+        const up = upgrades[key];
+        if (!up) return;
+
+        const cost = upgradeCost(up);
+        if (state.dust < cost) return;
+
+        state.dust -= cost;
+        up.owned += 1;
+        playBuySound();
+        checkAchievements();
+        refreshUI();
+      }
+
+      function prestige() {
+        const gain = nextPrestigeGain();
+        if (gain <= 0) return;
+
+        const proceed = window.confirm(`Trigger Big Bang?\nReset this run and gain +${gain} permanent multiplier level(s).`);
+        if (!proceed) return;
+
+        state.prestigeLevel += gain;
+        state.multiplier = 1 + state.prestigeLevel * 0.2;
+
+        state.dust = 0;
+        state.runDustCollected = 0;
+        state.unlockedPlanets.clear();
+
+        Object.values(upgrades).forEach((u) => {
+          u.owned = 0;
+        });
+
+        showToast("A new universe is born. Multiplier increased!");
+        playPrestigeSound();
+        checkAchievements();
+        refreshUI();
+      }
+
+      function toggleSound() {
+        state.soundEnabled = !state.soundEnabled;
+        if (state.soundEnabled) {
+          playTone(640, 0.08, "sine", 0.025);
+        }
+        refreshUI();
+      }
+
+      function saveGame() {
+        const payload = {
+          dust: state.dust,
+          totalLifetimeDust: state.totalLifetimeDust,
+          runDustCollected: state.runDustCollected,
+          prestigeLevel: state.prestigeLevel,
+          multiplier: state.multiplier,
+          unlockedPlanets: Array.from(state.unlockedPlanets),
+          unlockedAchievements: Array.from(state.unlockedAchievements),
+          soundEnabled: state.soundEnabled,
+          upgrades: Object.fromEntries(Object.entries(upgrades).map(([k, v]) => [k, v.owned])),
+          savedAt: Date.now()
+        };
+
+        localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+        state.lastSavedAt = Date.now();
+      }
+
+      function loadGame() {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return;
+
+        try {
+          const data = JSON.parse(raw);
+          state.dust = Number(data.dust) || 0;
+          state.totalLifetimeDust = Number(data.totalLifetimeDust) || 0;
+          state.runDustCollected = Number(data.runDustCollected) || 0;
+          state.prestigeLevel = Number(data.prestigeLevel) || 0;
+          state.multiplier = Number(data.multiplier) || (1 + state.prestigeLevel * 0.2);
+          state.unlockedPlanets = new Set(Array.isArray(data.unlockedPlanets) ? data.unlockedPlanets : []);
+          state.unlockedAchievements = new Set(Array.isArray(data.unlockedAchievements) ? data.unlockedAchievements : []);
+          state.soundEnabled = data.soundEnabled !== false;
+
+          if (data.upgrades && typeof data.upgrades === "object") {
+            Object.keys(upgrades).forEach((key) => {
+              upgrades[key].owned = Number(data.upgrades[key]) || 0;
+            });
+          }
+
+          const savedAt = Number(data.savedAt) || Date.now();
+          const elapsedSec = Math.max(0, Math.floor((Date.now() - savedAt) / 1000));
+
+          if (elapsedSec > 0) {
+            const offlineRate = currentRate();
+            const maxOfflineSec = 8 * 60 * 60;
+            const clampedSec = Math.min(elapsedSec, maxOfflineSec);
+            const bonus = offlineRate * clampedSec;
+
+            if (bonus > 0) {
+              state.dust += bonus;
+              state.totalLifetimeDust += bonus;
+              state.runDustCollected += bonus;
+              showToast(`Offline gain: ⭐ ${format(bonus)}`);
+            }
+          }
+
+          checkPlanetUnlocks();
+          checkAchievements();
+        } catch (err) {
+          console.error("Failed to load save:", err);
+        }
+      }
+
+      el.collectBtn.addEventListener("click", (event) => {
+        ensureAudioContext();
+        addDust(clickGain());
+        spawnParticles(event);
+        playClickSound();
+        checkAchievements("click");
+      });
+
+      el.soundToggle.addEventListener("click", () => {
+        ensureAudioContext();
+        toggleSound();
+      });
+
+      el.prestigeBtn.addEventListener("click", prestige);
+
+      setInterval(() => {
+        const rate = currentRate();
+        if (rate > 0) {
+          addDust(rate);
+        } else {
+          refreshUI();
+        }
+      }, 1000);
+
+      setInterval(saveGame, 5000);
+      window.addEventListener("beforeunload", saveGame);
+
+      loadGame();
+      refreshUI();
+    })();
+  </script>
+</body>
+</html>

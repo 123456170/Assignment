@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Retro Number Guessing Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg1: #081e3a;
+      --bg2: #111827;
+      --panel: #101a2a;
+      --panel-border: #5eead4;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #22d3ee;
+      --danger: #fb7185;
+      --success: #34d399;
+      --temp-color: #38bdf8;
+      --temp-level: 0%;
+      --glow: rgba(34, 211, 238, 0.4);
+      --pixel-shadow: 4px 4px 0 #000;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+    }
+
+    body {
+      font-family: "Press Start 2P", monospace;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.15), transparent 45%),
+        radial-gradient(circle at 80% 10%, rgba(239, 68, 68, 0.15), transparent 45%),
+        linear-gradient(145deg, var(--bg1), var(--bg2));
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      transition: background 250ms ease;
+    }
+
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.12;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.18) 0,
+        rgba(255, 255, 255, 0.18) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      mix-blend-mode: soft-light;
+      z-index: 1;
+    }
+
+    .game-wrap {
+      position: relative;
+      z-index: 2;
+      width: min(760px, 100%);
+      background: linear-gradient(180deg, rgba(16, 26, 42, 0.98), rgba(10, 16, 28, 0.98));
+      border: 4px solid var(--panel-border);
+      box-shadow: var(--pixel-shadow), 0 0 25px var(--glow);
+      padding: 22px;
+      image-rendering: pixelated;
+    }
+
+    .title {
+      margin: 0 0 16px;
+      line-height: 1.4;
+      text-align: center;
+      font-size: clamp(0.9rem, 2vw, 1.2rem);
+      color: #f0f9ff;
+      text-shadow: 0 0 10px rgba(34, 211, 238, 0.6);
+    }
+
+    .subtitle {
+      margin: 0 0 18px;
+      text-align: center;
+      line-height: 1.6;
+      color: var(--muted);
+      font-size: clamp(0.52rem, 1.5vw, 0.7rem);
+    }
+
+    .top-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .panel {
+      border: 3px solid #1f2937;
+      background: rgba(15, 23, 42, 0.95);
+      padding: 12px;
+      min-height: 72px;
+    }
+
+    .label {
+      color: #a5b4fc;
+      margin-bottom: 8px;
+      font-size: 0.56rem;
+      line-height: 1.4;
+    }
+
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.56rem;
+      line-height: 1.6;
+      color: #e2e8f0;
+    }
+
+    .difficulty-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .mode-btn,
+    button,
+    input {
+      font-family: inherit;
+      border-radius: 0;
+      font-size: 0.58rem;
+    }
+
+    .mode-btn {
+      border: 3px solid #334155;
+      background: #0f172a;
+      color: #cbd5e1;
+      padding: 8px 10px;
+      cursor: pointer;
+      transition: transform 100ms ease, border-color 120ms ease, color 120ms ease;
+    }
+
+    .mode-btn:hover,
+    .mode-btn:focus-visible {
+      transform: translate(-1px, -1px);
+      border-color: #22d3ee;
+      color: #f8fafc;
+      outline: none;
+    }
+
+    .mode-btn.active {
+      border-color: #22d3ee;
+      color: #67e8f9;
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.45) inset;
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      border: 3px solid #334155;
+      background: #020617;
+      color: #f8fafc;
+      padding: 11px 10px;
+      min-height: 44px;
+    }
+
+    input[type="number"]:focus-visible {
+      outline: none;
+      border-color: #22d3ee;
+      box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.2);
+    }
+
+    button {
+      border: 3px solid #0f172a;
+      color: #020617;
+      cursor: pointer;
+      padding: 11px 12px;
+      min-height: 44px;
+      transition: transform 100ms ease, filter 120ms ease;
+    }
+
+    button:hover,
+    button:focus-visible {
+      transform: translate(-1px, -1px);
+      filter: brightness(1.05);
+      outline: none;
+    }
+
+    .guess-btn {
+      background: #67e8f9;
+    }
+
+    .new-btn {
+      background: #fda4af;
+    }
+
+    .hint {
+      border: 3px solid #334155;
+      background: #0f172a;
+      padding: 12px;
+      text-align: center;
+      line-height: 1.6;
+      margin-bottom: 14px;
+      min-height: 58px;
+      color: #f8fafc;
+      font-size: 0.6rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .thermo-wrap {
+      border: 3px solid #334155;
+      padding: 10px;
+      margin-bottom: 14px;
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    .thermo-label {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-size: 0.55rem;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+
+    .thermo-track {
+      height: 18px;
+      background: #020617;
+      border: 3px solid #334155;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .thermo-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: var(--temp-level);
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.06), var(--temp-color));
+      transition: width 220ms ease, background-color 220ms ease;
+    }
+
+    .guess-list-wrap {
+      border: 3px solid #334155;
+      padding: 10px;
+      background: #0b1220;
+    }
+
+    .guess-list-title {
+      margin-bottom: 8px;
+      font-size: 0.56rem;
+      color: #a5b4fc;
+    }
+
+    .guess-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-height: 190px;
+      overflow: auto;
+      display: grid;
+      gap: 6px;
+    }
+
+    .guess-list li {
+      border: 2px solid #334155;
+      background: #0f172a;
+      padding: 8px;
+      font-size: 0.55rem;
+      line-height: 1.5;
+      color: #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .empty {
+      color: #64748b;
+      font-size: 0.52rem;
+      line-height: 1.6;
+    }
+
+    .shake {
+      animation: shake 300ms linear;
+    }
+
+    @keyframes shake {
+      0% { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      40% { transform: translateX(4px); }
+      60% { transform: translateX(-3px); }
+      80% { transform: translateX(2px); }
+      100% { transform: translateX(0); }
+    }
+
+    .confetti {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 4;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      top: -20px;
+      width: 10px;
+      height: 16px;
+      opacity: 0.9;
+      animation: fall linear forwards;
+    }
+
+    @keyframes fall {
+      0% {
+        transform: translateY(-10vh) rotate(0deg);
+      }
+      100% {
+        transform: translateY(110vh) rotate(520deg);
+      }
+    }
+
+    @media (max-width: 760px) {
+      .top-row {
+        grid-template-columns: 1fr;
+      }
+
+      .input-row {
+        grid-template-columns: 1fr;
+      }
+
+      .game-wrap {
+        padding: 16px;
+      }
+
+      .mode-btn,
+      button,
+      input[type="number"] {
+        min-height: 42px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <main class="game-wrap" id="gameWrap">
+    <h1 class="title">RETRO NUMBER GUESSER</h1>
+    <p class="subtitle" id="rangeText">Pick a number from 1 to 100. You have 10 tries.</p>
+
+    <div class="top-row">
+      <section class="panel">
+        <div class="label">DIFFICULTY</div>
+        <div class="difficulty-row" role="group" aria-label="Select difficulty">
+          <button class="mode-btn" data-mode="easy" type="button">Easy</button>
+          <button class="mode-btn active" data-mode="medium" type="button">Medium</button>
+          <button class="mode-btn" data-mode="hard" type="button">Hard</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="label">STATS</div>
+        <div class="stats">
+          <span id="attemptsText">Attempts: 0</span>
+          <span id="leftText">Left: 10</span>
+        </div>
+      </section>
+    </div>
+
+    <div class="input-row">
+      <input id="guessInput" type="number" placeholder="Enter your guess" autocomplete="off" />
+      <button class="guess-btn" id="guessBtn" type="button">Guess</button>
+      <button class="new-btn" id="newBtn" type="button">New Game</button>
+    </div>
+
+    <div class="hint" id="hintText" aria-live="polite">Start guessing...</div>
+
+    <div class="thermo-wrap">
+      <div class="thermo-label">
+        <span>Temperature</span>
+        <span id="tempLabel">Cold</span>
+      </div>
+      <div class="thermo-track" aria-hidden="true">
+        <div class="thermo-fill" id="thermoFill"></div>
+      </div>
+    </div>
+
+    <div class="guess-list-wrap">
+      <div class="guess-list-title">Previous Guesses</div>
+      <ul class="guess-list" id="guessList">
+        <li class="empty">No guesses yet.</li>
+      </ul>
+    </div>
+  </main>
+
+  <div class="confetti" id="confetti" aria-hidden="true"></div>
+
+  <script>
+    (function () {
+      const MODES = {
+        easy: { min: 1, max: 50, tries: 15 },
+        medium: { min: 1, max: 100, tries: 10 },
+        hard: { min: 1, max: 200, tries: 7 }
+      };
+
+      const state = {
+        mode: "medium",
+        target: 0,
+        attempts: 0,
+        maxAttempts: MODES.medium.tries,
+        min: MODES.medium.min,
+        max: MODES.medium.max,
+        guesses: [],
+        isOver: false
+      };
+
+      const els = {
+        gameWrap: document.getElementById("gameWrap"),
+        rangeText: document.getElementById("rangeText"),
+        attemptsText: document.getElementById("attemptsText"),
+        leftText: document.getElementById("leftText"),
+        guessInput: document.getElementById("guessInput"),
+        guessBtn: document.getElementById("guessBtn"),
+        newBtn: document.getElementById("newBtn"),
+        hintText: document.getElementById("hintText"),
+        tempLabel: document.getElementById("tempLabel"),
+        thermoFill: document.getElementById("thermoFill"),
+        guessList: document.getElementById("guessList"),
+        confetti: document.getElementById("confetti"),
+        modeButtons: document.querySelectorAll(".mode-btn")
+      };
+
+      function randomInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      function setMode(modeName) {
+        state.mode = modeName;
+        const mode = MODES[modeName];
+        state.min = mode.min;
+        state.max = mode.max;
+        state.maxAttempts = mode.tries;
+
+        els.modeButtons.forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.mode === modeName);
+        });
+
+        startNewGame();
+      }
+
+      function startNewGame() {
+        state.target = randomInt(state.min, state.max);
+        state.attempts = 0;
+        state.guesses = [];
+        state.isOver = false;
+
+        els.rangeText.textContent =
+          "Pick a number from " + state.min + " to " + state.max + ". You have " + state.maxAttempts + " tries.";
+        els.hintText.textContent = "Start guessing...";
+        els.guessInput.value = "";
+        els.guessInput.min = String(state.min);
+        els.guessInput.max = String(state.max);
+
+        updateStats();
+        updateTemperature(0);
+        renderGuessList();
+        setControlsDisabled(false);
+        clearConfetti();
+      }
+
+      function updateStats() {
+        const left = Math.max(0, state.maxAttempts - state.attempts);
+        els.attemptsText.textContent = "Attempts: " + state.attempts;
+        els.leftText.textContent = "Left: " + left;
+      }
+
+      function setControlsDisabled(disabled) {
+        els.guessInput.disabled = disabled;
+        els.guessBtn.disabled = disabled;
+      }
+
+      function temperatureFromDistance(distance) {
+        const maxDistance = state.max - state.min;
+        const closeness = Math.max(0, 1 - distance / maxDistance);
+
+        const hue = 210 - Math.round(closeness * 210);
+        const fillPercent = Math.round(closeness * 100);
+
+        let label = "Cold";
+        if (closeness >= 0.8) {
+          label = "Scorching";
+        } else if (closeness >= 0.6) {
+          label = "Hot";
+        } else if (closeness >= 0.35) {
+          label = "Warm";
+        }
+
+        return {
+          label,
+          color: "hsl(" + hue + " 95% 55%)",
+          fillPercent
+        };
+      }
+
+      function updateTemperature(distance) {
+        const t = temperatureFromDistance(distance);
+        document.documentElement.style.setProperty("--temp-level", t.fillPercent + "%");
+        document.documentElement.style.setProperty("--temp-color", t.color);
+        els.tempLabel.textContent = t.label;
+
+        const bgBlend = "linear-gradient(145deg, hsl(" + (210 - Math.round(t.fillPercent * 2.1)) + " 60% 14%), #111827)";
+        document.body.style.background =
+          "radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.15), transparent 45%)," +
+          "radial-gradient(circle at 80% 10%, rgba(239, 68, 68, 0.15), transparent 45%)," +
+          bgBlend;
+      }
+
+      function renderGuessList() {
+        if (!state.guesses.length) {
+          els.guessList.innerHTML = "<li class=\"empty\">No guesses yet.</li>";
+          return;
+        }
+
+        els.guessList.innerHTML = "";
+        state.guesses.forEach((item, index) => {
+          const li = document.createElement("li");
+          li.innerHTML =
+            "<span>#" + (index + 1) + " - " + item.value + "</span>" +
+            "<span>" + item.arrow + "</span>";
+          els.guessList.appendChild(li);
+        });
+      }
+
+      function wrongGuessShake() {
+        els.gameWrap.classList.remove("shake");
+        void els.gameWrap.offsetWidth;
+        els.gameWrap.classList.add("shake");
+      }
+
+      function launchConfetti() {
+        clearConfetti();
+        const colors = ["#22d3ee", "#f43f5e", "#f59e0b", "#84cc16", "#f8fafc"];
+        const amount = 75;
+
+        for (let i = 0; i < amount; i += 1) {
+          const piece = document.createElement("span");
+          piece.className = "confetti-piece";
+          piece.style.left = Math.random() * 100 + "%";
+          piece.style.background = colors[i % colors.length];
+          piece.style.animationDuration = 1.8 + Math.random() * 1.6 + "s";
+          piece.style.animationDelay = Math.random() * 0.2 + "s";
+          piece.style.transform = "translateY(-10vh) rotate(" + Math.round(Math.random() * 360) + "deg)";
+          els.confetti.appendChild(piece);
+        }
+      }
+
+      function clearConfetti() {
+        els.confetti.innerHTML = "";
+      }
+
+      function processGuess() {
+        if (state.isOver) {
+          return;
+        }
+
+        const rawValue = els.guessInput.value.trim();
+        const guess = Number(rawValue);
+
+        if (!rawValue || Number.isNaN(guess) || !Number.isInteger(guess)) {
+          els.hintText.textContent = "Enter a whole number.";
+          wrongGuessShake();
+          return;
+        }
+
+        if (guess < state.min || guess > state.max) {
+          els.hintText.textContent = "Guess must be between " + state.min + " and " + state.max + ".";
+          wrongGuessShake();
+          return;
+        }
+
+        state.attempts += 1;
+
+        let arrow = "=";
+        if (guess < state.target) {
+          arrow = "\u2191";
+        } else if (guess > state.target) {
+          arrow = "\u2193";
+        } else {
+          arrow = "\u2713";
+        }
+
+        state.guesses.push({ value: guess, arrow });
+
+        const distance = Math.abs(state.target - guess);
+        updateTemperature(distance);
+        updateStats();
+        renderGuessList();
+
+        if (guess === state.target) {
+          els.hintText.textContent = "Correct! \uD83C\uDF89 You got it in " + state.attempts + " attempt(s).";
+          state.isOver = true;
+          setControlsDisabled(true);
+          launchConfetti();
+          return;
+        }
+
+        wrongGuessShake();
+
+        if (guess > state.target) {
+          els.hintText.textContent = "Too High \uD83D\uDD25";
+        } else {
+          els.hintText.textContent = "Too Low \u2744\uFE0F";
+        }
+
+        if (state.attempts >= state.maxAttempts) {
+          state.isOver = true;
+          setControlsDisabled(true);
+          els.hintText.textContent =
+            "Game Over. Number was " + state.target + ".";
+        }
+
+        els.guessInput.value = "";
+        els.guessInput.focus();
+      }
+
+      els.modeButtons.forEach((btn) => {
+        btn.addEventListener("click", function () {
+          setMode(btn.dataset.mode);
+        });
+      });
+
+      els.guessBtn.addEventListener("click", processGuess);
+      els.newBtn.addEventListener("click", startNewGame);
+      els.guessInput.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          processGuess();
+        }
+      });
+
+      startNewGame();
+    })();
+  </script>
+</body>
+</html>
